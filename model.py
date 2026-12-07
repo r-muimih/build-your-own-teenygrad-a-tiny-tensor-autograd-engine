@@ -660,8 +660,25 @@ def bind_unary_tensor_methods():
         for name, fn_cls in unary_functions.items()
     }
 
-# Step 41 - broadcasted (not yet solved)
-# TODO: implement
+# Step 41 - broadcasted
+class Expand(Function):
+    def forward(self, x, shape):
+        return expand_function_forward(self, x, shape)
+
+    def backward(self, grad_output):
+        return expand_function_backward(self, grad_output)
+
+
+def broadcasted(x, y):
+    """Return (x, y) expanded to one common shape using numpy broadcasting rules."""
+    common = tuple(np.broadcast_shapes(x.shape, y.shape))
+
+    def to_shape(t):
+        if t.shape == common:
+            return t
+        return Expand.apply(t, shape=common)
+
+    return to_shape(x), to_shape(y)
 
 # Step 42 - bind_binary_tensor_methods (not yet solved)
 # TODO: implement
