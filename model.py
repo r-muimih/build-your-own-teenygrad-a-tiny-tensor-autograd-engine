@@ -1187,8 +1187,25 @@ def sparse_categorical_cross_entropy(logits, labels):
     total, scale = broadcasted(total, scale)
     return Mul.apply(total, scale)
 
-# Step 51 - Linear (not yet solved)
-# TODO: implement
+# Step 51 - Linear
+class Linear:
+    def __init__(self, in_features, out_features, seed=None):
+        self.in_features = in_features
+        self.out_features = out_features
+        # Weight of shape (in, out) drawn from a standard normal, trainable
+        self.weight = tensor_randn((in_features, out_features), seed=seed, requires_grad=True)
+        # Bias of shape (out,), starting at zero, trainable
+        self.bias = Tensor(LazyBuffer.const(0.0, (out_features,)), requires_grad=True)
+
+    def __call__(self, x):
+        if not isinstance(x, Tensor):
+            x = tensor_from_data(x)
+        xw = tensor_matmul_2d(x, self.weight)          # (n, out)
+        xw, b = broadcasted(xw, self.bias)             # bias stretched to (n, out)
+        return Add.apply(xw, b)
+
+    def parameters(self):
+        return [self.weight, self.bias]
 
 # Step 52 - MLP (not yet solved)
 # TODO: implement
