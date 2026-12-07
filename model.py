@@ -816,8 +816,22 @@ def tensor_transpose(x, ax1=-2, ax2=-1):
     order[a1], order[a2] = order[a2], order[a1]
     return x.permute(tuple(order))
 
-# Step 47 - tensor_matmul_2d (not yet solved)
-# TODO: implement
+# Step 47 - tensor_matmul_2d
+def tensor_matmul_2d(a, b):
+    """Compute the 2D matrix product of a (m, k) and b (k, n) without a matmul primitive."""
+    m, k = a.shape
+    k2, n = b.shape
+    if k != k2:
+        raise ValueError(f"inner dimensions must match: {a.shape} and {b.shape}")
+
+    a3 = Reshape.apply(a, shape=(m, k, 1))
+    b3 = Reshape.apply(b, shape=(1, k, n))
+    a3, b3 = broadcasted(a3, b3)  # both become (m, k, n)
+    prod = Mul.apply(a3, b3)
+    summed = Sum.apply(prod, axis=1)  # (m, 1, n)
+    out = Reshape.apply(summed, shape=(m, n))
+    assert out.shape == (m, n), f"final reshape returned {out.shape}, expected {(m, n)}"
+    return out
 
 # Step 48 - tensor_softmax (not yet solved)
 # TODO: implement
