@@ -87,32 +87,26 @@ def rand(shape, seed=None):
 LazyBuffer.rand = staticmethod(rand)
 
 # Step 7 - lazybuffer_unary_e
-_UNARY_FNS = {
-    'NEG': np.negative,
-    'RELU': lambda x: np.maximum(x, 0),
-    'LOG': np.log,
-    'EXP': np.exp,
-    'SQRT': np.sqrt,
-    'SIGMOID': lambda x: 1.0 / (1.0 + np.exp(-x)),
-}
-
+import numpy as np
 
 def e(self, op):
-    """Apply a unary elementwise op and return the result as a new buffer.
-
-    Args:
-        op: A UnaryOps enum member (NEG, RELU, LOG, EXP, SQRT, SIGMOID).
-
-    Returns:
-        LazyBuffer: Brand-new buffer holding the elementwise result.
-        The original buffer and its underlying array are unchanged.
-    """
-    try:
-        fn = _UNARY_FNS[op.name]
-    except (AttributeError, KeyError):
-        raise ValueError(f"unsupported unary op: {op!r}") from None
-    return LazyBuffer(fn(self._np))
-
+    """Apply a unary elementwise op (NEG, RELU, LOG, EXP, SQRT, SIGMOID)."""
+    x = self._np
+    if op is UnaryOps.NEG:
+        out = -x
+    elif op is UnaryOps.RELU:
+        out = np.maximum(x, 0)
+    elif op is UnaryOps.LOG:
+        out = np.log(x)
+    elif op is UnaryOps.EXP:
+        out = np.exp(x)
+    elif op is UnaryOps.SQRT:
+        out = np.sqrt(x)
+    elif op is UnaryOps.SIGMOID:
+        out = 1 / (1 + np.exp(-x))
+    else:
+        raise ValueError(f"Unsupported unary op: {op}")
+    return LazyBuffer(out)
 
 LazyBuffer.e = e
 
