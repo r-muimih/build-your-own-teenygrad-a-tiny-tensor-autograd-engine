@@ -202,24 +202,15 @@ LazyBuffer.permute = permute
 # Step 13 - Function
 class Function:
     def __init__(self, *tensors):
-        # Per-input requirement flags, stored raw (True / False / None).
-        # An input that does not declare requires_grad (e.g. a raw
-        # LazyBuffer used as a constant) counts as False: no gradient.
-        self.needs_input_grad = [getattr(t, 'requires_grad', False) for t in tensors]
-        # Three-valued combination: True beats None beats False.
-        if any(f for f in self.needs_input_grad if f is not None):
-            self.requires_grad = True      # a gradient definitely flows
-        elif any(f is None for f in self.needs_input_grad):
-            self.requires_grad = None      # a gradient might flow
+        self.needs_input_grad = [t.requires_grad for t in tensors]
+        if any(flag is True for flag in self.needs_input_grad):
+            self.requires_grad = True
+        elif any(flag is None for flag in self.needs_input_grad):
+            self.requires_grad = None
         else:
-            self.requires_grad = False     # no gradient can flow
-        # Keep parent references only where a gradient may actually flow
-        # back. When none can (requires_grad is False), the attribute is
-        # left unset entirely so no bookkeeping survives on the instance.
-        if self.requires_grad is not False:
-            self.parents = tuple(
-                t for t, need in zip(tensors, self.needs_input_grad)
-                if need is not False)
+            self.requires_grad = False
+        if self.requires_grad:
+            self.parents = tensors
 
 # Step 14 - function_forward_backward_stubs
 def _forward_stub(self, *args, **kwargs):
