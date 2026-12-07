@@ -411,8 +411,9 @@ class Sum(Function):
         self.axis = axis
         return x.r(ReduceOps.SUM, axis)
 
-# Step 27 - sum_function_backward (not yet solved)
-# TODO: implement
+# Step 27 - sum_function_backward
+def backward(self, grad_output):
+    return grad_output.expand(self.input_shape)
 
 # Step 28 - max_function_forward (not yet solved)
 # TODO: implement
