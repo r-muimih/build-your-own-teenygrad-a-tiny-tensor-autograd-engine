@@ -680,8 +680,27 @@ def broadcasted(x, y):
 
     return to_shape(x), to_shape(y)
 
-# Step 42 - bind_binary_tensor_methods (not yet solved)
-# TODO: implement
+# Step 42 - bind_binary_tensor_methods
+def bind_binary_tensor_methods():
+    """Attach broadcasting add/sub/mul/div methods and operator hooks onto Tensor."""
+
+    def make_method(fn_cls):
+        def method(self, other):
+            if not isinstance(other, Tensor):
+                other = tensor_from_data(other)
+            a, b = broadcasted(self, other)
+            return fn_cls.apply(a, b)
+        return method
+
+    Tensor.add = make_method(Add)
+    Tensor.sub = make_method(Sub)
+    Tensor.mul = make_method(Mul)
+    Tensor.div = make_method(Div)
+
+    Tensor.__add__ = Tensor.add
+    Tensor.__sub__ = Tensor.sub
+    Tensor.__mul__ = Tensor.mul
+    Tensor.__truediv__ = Tensor.div
 
 # Step 43 - bind_movement_tensor_methods (not yet solved)
 # TODO: implement
