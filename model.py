@@ -1226,8 +1226,15 @@ class MLP:
     def parameters(self):
         return self.fc1.parameters() + self.fc2.parameters()
 
-# Step 53 - sgd_step (not yet solved)
-# TODO: implement
+# Step 53 - sgd_step
+def sgd_step(parameters, learning_rate):
+    """Update each parameter in place: param -= learning_rate * grad."""
+    for p in parameters:
+        if p.grad is None:
+            continue
+        # Scale the gradient buffer by the learning rate, then subtract it from the parameter
+        scaled = p.grad.lazydata.e(BinaryOps.MUL, LazyBuffer.const(learning_rate, p.grad.shape))
+        p.data = p.data.e(BinaryOps.SUB, scaled)
 
 # Step 54 - zero_grad (not yet solved)
 # TODO: implement
