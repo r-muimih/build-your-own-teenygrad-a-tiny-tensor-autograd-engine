@@ -453,8 +453,19 @@ def expand_function_forward(ctx, x, shape):
     ctx.input_shape = x.shape
     return x.expand(shape)
 
-# Step 32 - expand_function_backward (not yet solved)
-# TODO: implement
+# Step 32 - expand_function_backward
+def expand_function_backward(ctx, grad_output):
+    in_shape = tuple(ctx.input_shape)
+    out_shape = grad_output.shape
+    # Pad the input shape with leading 1s so it lines up with the output dims
+    padded = (1,) * (len(out_shape) - len(in_shape)) + in_shape
+
+    g = grad_output
+    for axis in range(len(out_shape)):
+        # Sum over every axis that was stretched from size 1
+        if padded[axis] == 1 and out_shape[axis] != 1:
+            g = g.r(ReduceOps.SUM, axis)
+    return g.reshape(in_shape)
 
 # Step 33 - permute_function_forward_backward (not yet solved)
 # TODO: implement
