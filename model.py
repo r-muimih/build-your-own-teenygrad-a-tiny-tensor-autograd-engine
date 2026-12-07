@@ -363,8 +363,15 @@ class Add(Function):
         grad_y = grad_output if self.needs_input_grad[1] else None
         return grad_x, grad_y
 
-# Step 23 - Sub (not yet solved)
-# TODO: implement
+# Step 23 - Sub
+class Sub(Function):
+    def forward(self, x, y):
+        return x.e(BinaryOps.SUB, y)
+
+    def backward(self, grad_output):
+        grad_x = grad_output if self.needs_input_grad[0] else None
+        grad_y = grad_output.e(UnaryOps.NEG) if self.needs_input_grad[1] else None
+        return grad_x, grad_y
 
 # Step 24 - Mul (not yet solved)
 # TODO: implement
