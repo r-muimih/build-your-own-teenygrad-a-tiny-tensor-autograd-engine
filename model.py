@@ -226,6 +226,15 @@ def function_forward_backward_stubs():
     Function.backward = backward
 
 # Step 15 - apply
+@classmethod
+def apply(cls, *tensors, **kwargs):
+    ctx = cls(*tensors)
+    buf = ctx.forward(*[t.lazydata for t in tensors], **kwargs)
+    out = Tensor(buf, requires_grad=ctx.requires_grad)
+    if ctx.requires_grad:
+        out._ctx = ctx
+    return out
+
 # Provided: attaches apply onto the Function base class. Leave this as-is.
 for _obj in list(globals().values()):
     if isinstance(_obj, type):
