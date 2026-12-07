@@ -245,8 +245,61 @@ for _obj in list(globals().values()):
 # Belt-and-braces: unconditional direct attachment.
 Function.apply = apply
 
-# Step 16 - Neg (not yet solved)
-# TODO: implement
+# Step 16 - Neg
+import numpy as np
+
+class Neg(Function):
+    def forward(self, x):
+        return x.e(UnaryOps.NEG)
+
+    def backward(self, grad_output):
+        return grad_output.e(UnaryOps.NEG)
+
+
+
+
+
+def e(self, op, other=None):
+    """Apply a unary op (one argument) or binary op (with other) elementwise."""
+    x = self._np
+    if isinstance(op, UnaryOps):
+        if op is UnaryOps.NEG:
+            out = -x
+        elif op is UnaryOps.RELU:
+            out = np.maximum(x, 0)
+        elif op is UnaryOps.LOG:
+            out = np.log(x)
+        elif op is UnaryOps.EXP:
+            out = np.exp(x)
+        elif op is UnaryOps.SQRT:
+            out = np.sqrt(x)
+        elif op is UnaryOps.SIGMOID:
+            out = 1 / (1 + np.exp(-x))
+        else:
+            raise ValueError(f"Unsupported unary op: {op}")
+    elif isinstance(op, BinaryOps):
+        if other is None:
+            raise TypeError(f"{op} needs a second LazyBuffer")
+        y = other._np
+        if op is BinaryOps.ADD:
+            out = x + y
+        elif op is BinaryOps.SUB:
+            out = x - y
+        elif op is BinaryOps.MUL:
+            out = x * y
+        elif op is BinaryOps.DIV:
+            out = x / y
+        elif op is BinaryOps.CMPLT:
+            out = (x < y).astype(x.dtype)
+        elif op is BinaryOps.MAX:
+            out = np.maximum(x, y)
+        else:
+            raise ValueError(f"Unsupported binary op: {op}")
+    else:
+        raise ValueError(f"Unsupported op: {op}")
+    return LazyBuffer(out)
+
+LazyBuffer.e = e
 
 # Step 17 - Relu (not yet solved)
 # TODO: implement
