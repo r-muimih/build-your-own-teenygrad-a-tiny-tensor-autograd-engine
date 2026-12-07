@@ -536,8 +536,24 @@ def tensor_creation_helpers():
 
     return zeros_fn, ones_fn, full_fn
 
-# Step 37 - tensor_randn (not yet solved)
-# TODO: implement
+# Step 37 - tensor_randn
+import numpy as np
+
+def tensor_randn(shape, seed=None, requires_grad=False):
+    """Return a Tensor of standard-normal samples with the given shape."""
+    n = int(np.prod(shape)) if len(shape) > 0 else 1
+    # Box-Muller needs two uniforms per pair of normals; draw an even count
+    m = n + (n % 2)
+    u = LazyBuffer.rand((m,), seed=seed)._np.astype(np.float64)
+    u1 = np.clip(u[0::2], np.finfo(np.float64).tiny, 1.0)  # avoid log(0)
+    u2 = u[1::2]
+    r = np.sqrt(-2.0 * np.log(u1))
+    theta = 2.0 * np.pi * u2
+    z = np.empty(m, dtype=np.float64)
+    z[0::2] = r * np.cos(theta)
+    z[1::2] = r * np.sin(theta)
+    samples = z[:n].reshape(shape).astype(np.float32)
+    return Tensor(LazyBuffer(samples), requires_grad=requires_grad)
 
 # Step 38 - build_topological_order (not yet solved)
 # TODO: implement
