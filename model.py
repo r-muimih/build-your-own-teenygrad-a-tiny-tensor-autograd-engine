@@ -322,8 +322,14 @@ class Log(Function):
     def backward(self, grad_output):
         return grad_output.e(BinaryOps.DIV, self.x)
 
-# Step 19 - Exp (not yet solved)
-# TODO: implement
+# Step 19 - Exp
+class Exp(Function):
+    def forward(self, x):
+        self.out = x.e(UnaryOps.EXP)
+        return self.out
+
+    def backward(self, grad_output):
+        return grad_output.e(BinaryOps.MUL, self.out)
 
 # Step 20 - Sqrt (not yet solved)
 # TODO: implement
