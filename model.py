@@ -555,11 +555,94 @@ def tensor_randn(shape, seed=None, requires_grad=False):
     samples = z[:n].reshape(shape).astype(np.float32)
     return Tensor(LazyBuffer(samples), requires_grad=requires_grad)
 
-# Step 38 - build_topological_order (not yet solved)
-# TODO: implement
+# Step 38 - build_topological_order
+class Tensor:
+    def __init__(self, data, requires_grad=False, _ctx=None):
+        if isinstance(data, LazyBuffer):
+            # Reuse an existing buffer instead of wrapping it again
+            self.lazydata = data
+        else:
+            # Treat all numeric input as float32
+            self.lazydata = LazyBuffer(np.asarray(data, dtype=np.float32))
+        self.requires_grad = requires_grad
+        self.grad = None
+        self._ctx = _ctx
 
-# Step 39 - tensor_backward (not yet solved)
-# TODO: implement
+
+
+def build_topological_order(tensor):
+    """Return every Tensor reachable from tensor, parents before children."""
+    order = []
+    visited = set()
+
+    def visit(node):
+        if id(node) in visited:
+            return
+        visited.add(id(node))
+        if node._ctx is not None:
+            for parent in node._ctx.parents:
+                visit(parent)
+        order.append(node)
+
+    visit(tensor)
+    return order
+
+# Step 39 - tensor_backward
+class Tensor:
+    def __init__(self, data, requires_grad=False, _ctx=None):
+        if isinstance(data, LazyBuffer):
+            self.lazydata = data
+        else:
+            self.lazydata = LazyBuffer(np.asarray(data, dtype=np.float32))
+        self.requires_grad = requires_grad
+        self.grad = None
+        self._ctx = _ctx
+
+    @property
+    def data(self):
+        return self.lazydata
+
+    @data.setter
+    def data(self, value):
+        self.lazydata = value
+
+    @property
+    def shape(self):
+        return self.lazydata.shape
+
+    @property
+    def dtype(self):
+        return self.lazydata.dtype
+
+    def numpy(self):
+        return self.lazydata._np
+
+
+
+
+
+def tensor_backward(tensor):
+    """Seed the root gradient with ones and propagate gradients to every requires_grad node."""
+    tensor.grad = Tensor(LazyBuffer.const(1.0, tensor.lazydata.shape))
+
+    for node in reversed(build_topological_order(tensor)):
+        ctx = node._ctx
+        if ctx is None or node.grad is None:
+            continue
+
+        grads = ctx.backward(node.grad.lazydata)
+        if not isinstance(grads, tuple):
+            grads = (grads,)
+
+        for parent, g in zip(ctx.parents, grads):
+            if g is None or not parent.requires_grad:
+                continue
+            if parent.grad is None:
+                parent.grad = Tensor(g)
+            else:
+                # Several children can feed one parent, so their gradients add up
+                summed = parent.grad.lazydata.e(BinaryOps.ADD, g)
+                parent.grad = Tensor(summed)
 
 # Step 40 - bind_unary_tensor_methods (not yet solved)
 # TODO: implement
