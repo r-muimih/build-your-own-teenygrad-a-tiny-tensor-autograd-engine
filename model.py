@@ -833,8 +833,25 @@ def tensor_matmul_2d(a, b):
     assert out.shape == (m, n), f"final reshape returned {out.shape}, expected {(m, n)}"
     return out
 
-# Step 48 - tensor_softmax (not yet solved)
-# TODO: implement
+# Step 48 - tensor_softmax
+def tensor_softmax(x, axis=-1):
+    """Return softmax of x along axis, computed stably by subtracting the slice max."""
+    ndim = len(x.shape)
+    ax = axis % ndim
+
+    # Per-slice max, kept as size-1 so it broadcasts back over the slice.
+    # Softmax is invariant to this shift, so detach it from the graph.
+    m = Max.apply(x, axis=ax)
+    m = Tensor(m.lazydata)
+
+    xs, ms = broadcasted(x, m)
+    shifted = Sub.apply(xs, ms)
+
+    e = Exp.apply(shifted)
+
+    s = Sum.apply(e, axis=ax)
+    es, ss = broadcasted(e, s)
+    return Div.apply(es, ss)
 
 # Step 49 - tensor_log_softmax (not yet solved)
 # TODO: implement
