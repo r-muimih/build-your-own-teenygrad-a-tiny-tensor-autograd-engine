@@ -68,24 +68,11 @@ class LazyBuffer:
         return self._np.dtype
 
 # Step 5 - lazybuffer_const
+import numpy as np
+
 def const(value, shape):
-    """Create a new LazyBuffer of `shape` filled entirely with `value`.
-
-    The backing array is always float32 so the result plugs directly
-    into the rest of the lazy backend. This is the workhorse used to
-    materialize zeros, ones, and broadcast scalars during the backward
-    pass.
-
-    Args:
-        value: The constant to fill with (int or float, cast to float32).
-        shape: Requested shape — a tuple of ints, a single int, or ()
-        for a scalar buffer.
-
-    Returns:
-        LazyBuffer: Fresh buffer with shape == shape and float32 dtype.
-    """
+    """Create a new LazyBuffer of the given shape filled with a constant value."""
     return LazyBuffer(np.full(shape, value, dtype=np.float32))
-
 
 LazyBuffer.const = staticmethod(const)
 
