@@ -385,8 +385,24 @@ class Mul(Function):
         grad_y = grad_output.e(BinaryOps.MUL, self.x) if self.needs_input_grad[1] else None
         return grad_x, grad_y
 
-# Step 25 - Div (not yet solved)
-# TODO: implement
+# Step 25 - Div
+class Div(Function):
+    def forward(self, x, y):
+        self.x = x
+        self.y = y
+        return x.e(BinaryOps.DIV, y)
+
+    def backward(self, grad_output):
+        grad_x = None
+        grad_y = None
+        if self.needs_input_grad[0]:
+            grad_x = grad_output.e(BinaryOps.DIV, self.y)
+        if self.needs_input_grad[1]:
+            # d(x/y)/dy = -x / y^2
+            y_sq = self.y.e(BinaryOps.MUL, self.y)
+            neg_x = self.x.e(UnaryOps.NEG)
+            grad_y = grad_output.e(BinaryOps.MUL, neg_x.e(BinaryOps.DIV, y_sq))
+        return grad_x, grad_y
 
 # Step 26 - sum_function_forward (not yet solved)
 # TODO: implement
