@@ -111,36 +111,45 @@ def e(self, op):
 LazyBuffer.e = e
 
 # Step 8 - lazybuffer_binary_e
-_BINARY_FNS = {
-    'ADD': np.add,
-    'SUB': np.subtract,
-    'MUL': np.multiply,
-    'DIV': np.divide,
-    'CMPLT': lambda x, y: np.less(x, y).astype(np.float32),  # float 0/1 mask
-    'MAX': np.maximum,
-}
+import numpy as np
+from enum import Enum, auto
 
+class UnaryOps(Enum):
+    NEG = auto()
+    RELU = auto()
+    LOG = auto()
+    EXP = auto()
+    SQRT = auto()
+    SIGMOID = auto()
+
+class BinaryOps(Enum):
+    ADD = auto()
+    SUB = auto()
+    MUL = auto()
+    DIV = auto()
+    CMPLT = auto()
+    MAX = auto()
 
 def lazybuffer_binary_e(self, op, other):
-    """Apply a binary elementwise op between two buffers.
+    """Apply a binary elementwise op between two LazyBuffers, returning a new LazyBuffer."""
+    a, b = self._np, other._np
+    if op is BinaryOps.ADD:
+        out = a + b
+    elif op is BinaryOps.SUB:
+        out = a - b
+    elif op is BinaryOps.MUL:
+        out = a * b
+    elif op is BinaryOps.DIV:
+        out = a / b
+    elif op is BinaryOps.CMPLT:
+        out = (a < b).astype(a.dtype)
+    elif op is BinaryOps.MAX:
+        out = np.maximum(a, b)
+    else:
+        raise ValueError(f"Unsupported binary op: {op}")
+    return LazyBuffer(out)
 
-    Args:
-        op: A BinaryOps enum member (ADD, SUB, MUL, DIV, CMPLT, MAX).
-        other: The second LazyBuffer operand; its shape may broadcast
-            against `self.shape`.
-
-    Returns:
-        LazyBuffer: Brand-new buffer holding the elementwise result.
-        Neither operand's underlying array is modified.
-    """
-    try:
-        fn = _BINARY_FNS[op.name]
-    except (AttributeError, KeyError):
-        raise ValueError(f"unsupported binary op: {op!r}") from None
-    return LazyBuffer(fn(self._np, other._np))
-
-
-LazyBuffer.lazybuffer_binary_e = lazybuffer_binary_e
+LazyBuffer.e = lazybuffer_binary_e
 
 # Step 9 - lazybuffer_r
 _REDUCE_FNS = {
