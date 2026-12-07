@@ -213,28 +213,17 @@ class Function:
             self.parents = tensors
 
 # Step 14 - function_forward_backward_stubs
-def _forward_stub(self, *args, **kwargs):
-    # Permissive signature: a forgotten override must surface as this
-    # NotImplementedError, never as a TypeError about argument counts.
-    raise NotImplementedError(
-        f"{type(self).__name__}.forward is not implemented")
-
-
-def _backward_stub(self, *args, **kwargs):
-    raise NotImplementedError(
-        f"{type(self).__name__}.backward is not implemented")
-
-
 def function_forward_backward_stubs():
-    """Attach base forward/backward stubs to Function.
+    """Attach forward and backward stubs to Function that raise NotImplementedError."""
 
-    Any subclass that forgets to override one of the methods fails
-    loudly with NotImplementedError (naming the class that forgot)
-    instead of silently returning nothing.
-    """
-    Function.forward = _forward_stub
-    Function.backward = _backward_stub
-    return Function
+    def forward(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def backward(self, *args, **kwargs):
+        raise NotImplementedError
+
+    Function.forward = forward
+    Function.backward = backward
 
 # Step 15 - apply
 # Provided: attaches apply onto the Function base class. Leave this as-is.
