@@ -1270,8 +1270,30 @@ def accuracy(logits, labels):
     preds = np.argmax(logits, axis=1)
     return float(np.mean(preds == labels))
 
-# Step 57 - train_mlp (not yet solved)
-# TODO: implement
+# Step 57 - train_mlp
+def train_mlp(X, y, epochs=50, learning_rate=0.1, hidden=16, seed=0):
+    """Train an MLP on (X, y) with full-batch gradient descent; return (model, loss_history)."""
+    X = np.asarray(X, dtype=np.float32)
+    y = np.asarray(y, dtype=np.int64).reshape(-1)
+    in_features = X.shape[1]
+    out_features = int(y.max()) + 1
+
+    model = MLP(in_features, hidden, out_features, seed=seed)
+    inputs = tensor_from_data(X)
+
+    loss_history = []
+    for _ in range(epochs):
+        params = model.parameters()
+        zero_grad(params)
+
+        logits = model(inputs)
+        loss = sparse_categorical_cross_entropy(logits, y)
+        tensor_backward(loss)
+        sgd_step(params, learning_rate)
+
+        loss_history.append(float(loss.numpy()))
+
+    return model, loss_history
 
 # Step 58 - evaluate_mlp (not yet solved)
 # TODO: implement
