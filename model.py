@@ -513,8 +513,15 @@ class Tensor:
     def numpy(self):
         return self.lazydata._np
 
-# Step 35 - tensor_from_data (not yet solved)
-# TODO: implement
+# Step 35 - tensor_from_data
+import numpy as np
+
+def tensor_from_data(data, requires_grad=False):
+    if isinstance(data, LazyBuffer):
+        # Reuse the existing buffer without copying
+        return Tensor(data, requires_grad=requires_grad)
+    # Scalars, nested lists, and numpy arrays all go through asarray as float32
+    return Tensor(LazyBuffer(np.asarray(data, dtype=np.float32)), requires_grad=requires_grad)
 
 # Step 36 - tensor_creation_helpers (not yet solved)
 # TODO: implement
