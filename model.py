@@ -1159,8 +1159,33 @@ def tensor_log_softmax(x, axis=-1):
     ls, lses = broadcasted(shifted, lse)
     return Sub.apply(ls, lses)
 
-# Step 50 - sparse_categorical_cross_entropy (not yet solved)
-# TODO: implement
+# Step 50 - sparse_categorical_cross_entropy
+def sparse_categorical_cross_entropy(logits, labels):
+    """Mean negative log-probability of each sample's correct class."""
+    if not isinstance(logits, Tensor):
+        logits = tensor_from_data(logits)
+    n, c = logits.shape
+    labels = np.asarray(labels, dtype=np.int64).reshape(-1)
+    if labels.shape[0] != n:
+        raise ValueError(f"expected {n} labels, got {labels.shape[0]}")
+    if labels.min() < 0 or labels.max() >= c:
+        raise ValueError("labels out of range for the number of classes")
+
+    logp = tensor_log_softmax(logits, axis=-1)
+
+    # One-hot mask selects the correct class for each sample
+    mask_np = np.zeros((n, c), dtype=np.float32)
+    mask_np[np.arange(n), labels] = 1.0
+    mask = tensor_from_data(mask_np)
+
+    picked = Mul.apply(logp, mask)              # (N, C), zero except correct class
+    per_row = Sum.apply(picked, axis=1)         # (N, 1)
+    total = Sum.apply(per_row, axis=0)          # (1, 1)
+    total = Reshape.apply(total, shape=())      # scalar
+
+    scale = tensor_from_data(-1.0 / n)
+    total, scale = broadcasted(total, scale)
+    return Mul.apply(total, scale)
 
 # Step 51 - Linear (not yet solved)
 # TODO: implement
