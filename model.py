@@ -331,8 +331,15 @@ class Exp(Function):
     def backward(self, grad_output):
         return grad_output.e(BinaryOps.MUL, self.out)
 
-# Step 20 - Sqrt (not yet solved)
-# TODO: implement
+# Step 20 - Sqrt
+class Sqrt(Function):
+    def forward(self, x):
+        self.out = x.e(UnaryOps.SQRT)
+        return self.out
+
+    def backward(self, grad_output):
+        denom = self.out.e(BinaryOps.MUL, LazyBuffer.const(2.0, self.out.shape))
+        return grad_output.e(BinaryOps.DIV, denom)
 
 # Step 21 - Sigmoid (not yet solved)
 # TODO: implement
