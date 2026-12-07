@@ -853,8 +853,311 @@ def tensor_softmax(x, axis=-1):
     es, ss = broadcasted(e, s)
     return Div.apply(es, ss)
 
-# Step 49 - tensor_log_softmax (not yet solved)
-# TODO: implement
+# Step 49 - tensor_log_softmax
+import numpy as np
+from enum import Enum, auto
+
+
+# ---------- Enums ----------
+
+class UnaryOps(Enum):
+    NEG = auto()
+    RELU = auto()
+    LOG = auto()
+    EXP = auto()
+    SQRT = auto()
+    SIGMOID = auto()
+
+class BinaryOps(Enum):
+    ADD = auto()
+    SUB = auto()
+    MUL = auto()
+    DIV = auto()
+    CMPLT = auto()
+    MAX = auto()
+
+class ReduceOps(Enum):
+    SUM = auto()
+    MAX = auto()
+
+
+# ---------- LazyBuffer ----------
+
+class LazyBuffer:
+    def __init__(self, np_array):
+        self._np = np.asarray(np_array, dtype=np.float32)
+
+    @property
+    def shape(self):
+        return self._np.shape
+
+    @property
+    def dtype(self):
+        return self._np.dtype
+
+    @staticmethod
+    def const(value, shape):
+        return LazyBuffer(np.full(shape, value, dtype=np.float32))
+
+    @staticmethod
+    def rand(shape, seed=None):
+        rng = np.random.default_rng(seed)
+        return LazyBuffer(rng.random(shape, dtype=np.float32))
+
+    def e(self, op, other=None):
+        x = self._np
+        if isinstance(op, UnaryOps):
+            if op is UnaryOps.NEG:
+                out = -x
+            elif op is UnaryOps.RELU:
+                out = np.maximum(x, 0)
+            elif op is UnaryOps.LOG:
+                out = np.log(x)
+            elif op is UnaryOps.EXP:
+                out = np.exp(x)
+            elif op is UnaryOps.SQRT:
+                out = np.sqrt(x)
+            elif op is UnaryOps.SIGMOID:
+                out = 1 / (1 + np.exp(-x))
+            else:
+                raise ValueError(f"Unsupported unary op: {op}")
+        elif isinstance(op, BinaryOps):
+            if other is None:
+                raise TypeError(f"{op} needs a second LazyBuffer")
+            y = other._np
+            if op is BinaryOps.ADD:
+                out = x + y
+            elif op is BinaryOps.SUB:
+                out = x - y
+            elif op is BinaryOps.MUL:
+                out = x * y
+            elif op is BinaryOps.DIV:
+                out = x / y
+            elif op is BinaryOps.CMPLT:
+                out = (x < y).astype(x.dtype)
+            elif op is BinaryOps.MAX:
+                out = np.maximum(x, y)
+            else:
+                raise ValueError(f"Unsupported binary op: {op}")
+        else:
+            raise ValueError(f"Unsupported op: {op}")
+        return LazyBuffer(out)
+
+    def r(self, op, axis):
+        x = self._np
+        if op is ReduceOps.SUM:
+            out = np.sum(x, axis=axis, keepdims=True)
+        elif op is ReduceOps.MAX:
+            out = np.max(x, axis=axis, keepdims=True)
+        else:
+            raise ValueError(f"Unsupported reduce op: {op}")
+        return LazyBuffer(out)
+
+    def reshape(self, new_shape):
+        return LazyBuffer(self._np.reshape(new_shape))
+
+    def expand(self, new_shape):
+        return LazyBuffer(np.broadcast_to(self._np, new_shape).copy())
+
+    def permute(self, order):
+        return LazyBuffer(np.transpose(self._np, order))
+
+
+# ---------- Function base ----------
+
+class Function:
+    def __init__(self, *tensors):
+        self.parents = tensors
+        self.needs_input_grad = [t.requires_grad for t in tensors]
+        if any(flag is True for flag in self.needs_input_grad):
+            self.requires_grad = True
+        elif any(flag is None for flag in self.needs_input_grad):
+            self.requires_grad = None
+        else:
+            self.requires_grad = False
+
+    @classmethod
+    def apply(cls, *tensors, **kwargs):
+        ctx = cls(*tensors)
+        buf = ctx.forward(*[t.lazydata for t in tensors], **kwargs)
+        out = Tensor(buf, requires_grad=ctx.requires_grad)
+        if ctx.requires_grad:
+            out._ctx = ctx
+        return out
+
+
+# ---------- Tensor ----------
+
+class Tensor:
+    def __init__(self, data, requires_grad=False, _ctx=None):
+        if isinstance(data, LazyBuffer):
+            self.lazydata = data
+        else:
+            self.lazydata = LazyBuffer(np.asarray(data, dtype=np.float32))
+        self.requires_grad = requires_grad
+        self.grad = None
+        self._ctx = _ctx
+
+    @property
+    def data(self):
+        return self.lazydata
+
+    @data.setter
+    def data(self, value):
+        self.lazydata = value
+
+    @property
+    def shape(self):
+        return self.lazydata.shape
+
+    @property
+    def dtype(self):
+        return self.lazydata.dtype
+
+    def numpy(self):
+        # float64 so rounding and printing behave as expected
+        return np.array(self.lazydata._np, dtype=np.float64)
+
+
+def tensor_from_data(data, requires_grad=False):
+    if isinstance(data, LazyBuffer):
+        return Tensor(data, requires_grad=requires_grad)
+    return Tensor(LazyBuffer(np.asarray(data, dtype=np.float32)), requires_grad=requires_grad)
+
+
+# ---------- Differentiable ops ----------
+
+class Neg(Function):
+    def forward(self, x):
+        return x.e(UnaryOps.NEG)
+    def backward(self, grad_output):
+        return grad_output.e(UnaryOps.NEG)
+
+class Exp(Function):
+    def forward(self, x):
+        self.out = x.e(UnaryOps.EXP)
+        return self.out
+    def backward(self, grad_output):
+        return grad_output.e(BinaryOps.MUL, self.out)
+
+class Log(Function):
+    def forward(self, x):
+        self.x = x
+        return x.e(UnaryOps.LOG)
+    def backward(self, grad_output):
+        return grad_output.e(BinaryOps.DIV, self.x)
+
+class Add(Function):
+    def forward(self, x, y):
+        return x.e(BinaryOps.ADD, y)
+    def backward(self, grad_output):
+        grad_x = grad_output if self.needs_input_grad[0] else None
+        grad_y = grad_output if self.needs_input_grad[1] else None
+        return grad_x, grad_y
+
+class Sub(Function):
+    def forward(self, x, y):
+        return x.e(BinaryOps.SUB, y)
+    def backward(self, grad_output):
+        grad_x = grad_output if self.needs_input_grad[0] else None
+        grad_y = grad_output.e(UnaryOps.NEG) if self.needs_input_grad[1] else None
+        return grad_x, grad_y
+
+class Sum(Function):
+    def forward(self, x, axis):
+        self.input_shape = x.shape
+        self.axis = axis
+        return x.r(ReduceOps.SUM, axis)
+    def backward(self, grad_output):
+        return grad_output.expand(self.input_shape)
+
+class Max(Function):
+    def forward(self, x, axis):
+        self.x = x
+        self.axis = axis
+        self.out = x.r(ReduceOps.MAX, axis)
+        return self.out
+    def backward(self, grad_output):
+        max_b = self.out.expand(self.x.shape)
+        below = self.x.e(BinaryOps.CMPLT, max_b)
+        eq = LazyBuffer.const(1.0, self.x.shape).e(BinaryOps.SUB, below)
+        count = eq.r(ReduceOps.SUM, self.axis).expand(self.x.shape)
+        share = grad_output.expand(self.x.shape).e(BinaryOps.DIV, count)
+        return share.e(BinaryOps.MUL, eq)
+
+class Reshape(Function):
+    def forward(self, x, shape):
+        self.input_shape = x.shape
+        return x.reshape(shape)
+    def backward(self, grad_output):
+        return grad_output.reshape(self.input_shape)
+
+class Mul(Function):
+    def forward(self, x, y):
+        self.x = x
+        self.y = y
+        return x.e(BinaryOps.MUL, y)
+    def backward(self, grad_output):
+        grad_x = grad_output.e(BinaryOps.MUL, self.y) if self.needs_input_grad[0] else None
+        grad_y = grad_output.e(BinaryOps.MUL, self.x) if self.needs_input_grad[1] else None
+        return grad_x, grad_y
+
+class Div(Function):
+    def forward(self, x, y):
+        self.x = x
+        self.y = y
+        return x.e(BinaryOps.DIV, y)
+    def backward(self, grad_output):
+        grad_x = None
+        grad_y = None
+        if self.needs_input_grad[0]:
+            grad_x = grad_output.e(BinaryOps.DIV, self.y)
+        if self.needs_input_grad[1]:
+            y_sq = self.y.e(BinaryOps.MUL, self.y)
+            neg_x = self.x.e(UnaryOps.NEG)
+            grad_y = grad_output.e(BinaryOps.MUL, neg_x.e(BinaryOps.DIV, y_sq))
+        return grad_x, grad_y
+
+
+# ---------- Shape helpers ----------
+
+def broadcasted(x, y):
+    common = tuple(np.broadcast_shapes(x.shape, y.shape))
+    def to_shape(t):
+        if t.shape == common:
+            return t
+        return Expand.apply(t, shape=common)
+    return to_shape(x), to_shape(y)
+
+class Expand(Function):
+    def forward(self, x, shape):
+        self.input_shape = x.shape
+        return x.expand(shape)
+    def backward(self, grad_output):
+        in_shape = tuple(self.input_shape)
+        out_shape = grad_output.shape
+        padded = (1,) * (len(out_shape) - len(in_shape)) + in_shape
+        g = grad_output
+        for axis in range(len(out_shape)):
+            if padded[axis] == 1 and out_shape[axis] != 1:
+                g = g.r(ReduceOps.SUM, axis)
+        return g.reshape(in_shape)
+
+
+# ---------- Softmax family ----------
+
+def tensor_log_softmax(x, axis=-1):
+    """Return log(softmax(x)) along axis, computed stably via the log-sum-exp shift."""
+    ndim = len(x.shape)
+    ax = axis % ndim
+
+    m = Tensor(Max.apply(x, axis=ax).lazydata)
+    xs, ms = broadcasted(x, m)
+    shifted = Sub.apply(xs, ms)
+
+    lse = Log.apply(Sum.apply(Exp.apply(shifted), axis=ax))
+    ls, lses = broadcasted(shifted, lse)
+    return Sub.apply(ls, lses)
 
 # Step 50 - sparse_categorical_cross_entropy (not yet solved)
 # TODO: implement
