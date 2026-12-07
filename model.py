@@ -779,8 +779,32 @@ def bind_reduce_tensor_methods():
     Tensor.sum = sum
     Tensor.max = max
 
-# Step 45 - tensor_mean (not yet solved)
-# TODO: implement
+# Step 45 - tensor_mean
+bind_binary_tensor_methods()
+bind_reduce_tensor_methods()
+
+def tensor_mean(x, axis=None, keepdim=False):
+    """Return the arithmetic mean of x over axis (or all elements when axis is None)."""
+    ndim = len(x.shape)
+    if axis is None:
+        axes = tuple(range(ndim))
+    elif isinstance(axis, int):
+        axes = (axis % ndim,)
+    else:
+        axes = tuple(a % ndim for a in axis)
+
+    count = 1
+    for ax in axes:
+        count *= x.shape[ax]
+
+    total = x
+    for ax in axes:
+        total = Sum.apply(total, axis=ax)
+    if not keepdim and axes:
+        new_shape = tuple(d for i, d in enumerate(x.shape) if i not in axes)
+        total = Reshape.apply(total, shape=new_shape)
+
+    return total.div(tensor_from_data(float(count)))
 
 # Step 46 - tensor_transpose (not yet solved)
 # TODO: implement
