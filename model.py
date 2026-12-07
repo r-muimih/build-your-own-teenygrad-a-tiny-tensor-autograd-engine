@@ -373,8 +373,17 @@ class Sub(Function):
         grad_y = grad_output.e(UnaryOps.NEG) if self.needs_input_grad[1] else None
         return grad_x, grad_y
 
-# Step 24 - Mul (not yet solved)
-# TODO: implement
+# Step 24 - Mul
+class Mul(Function):
+    def forward(self, x, y):
+        self.x = x
+        self.y = y
+        return x.e(BinaryOps.MUL, y)
+
+    def backward(self, grad_output):
+        grad_x = grad_output.e(BinaryOps.MUL, self.y) if self.needs_input_grad[0] else None
+        grad_y = grad_output.e(BinaryOps.MUL, self.x) if self.needs_input_grad[1] else None
+        return grad_x, grad_y
 
 # Step 25 - Div (not yet solved)
 # TODO: implement
