@@ -152,34 +152,23 @@ def lazybuffer_binary_e(self, op, other):
 LazyBuffer.e = lazybuffer_binary_e
 
 # Step 9 - lazybuffer_r
-_REDUCE_FNS = {
-    'SUM': np.sum,
-    'MAX': np.max,
-}
+import numpy as np
+from enum import Enum, auto
 
+class ReduceOps(Enum):
+    SUM = auto()
+    MAX = auto()
 
 def r(self, op, axis):
-    """Reduce the buffer along `axis` with a ReduceOps op (SUM or MAX).
-
-    Reduced dimensions are kept with size 1: reducing a (2, 3) buffer
-    over axis 1 yields shape (2, 1). Reducing over everything (axis
-    None) yields all-ones shape, e.g. (1, 1).
-
-    Args:
-        op: A ReduceOps enum member (SUM or MAX).
-        axis: int, tuple of ints, or None (reduce over all axes).
-            Negative axes count from the end, as in numpy.
-
-    Returns:
-        LazyBuffer: Brand-new buffer holding the reduced result. The
-        original buffer is unchanged.
-    """
-    try:
-        fn = _REDUCE_FNS[op.name]
-    except (AttributeError, KeyError):
-        raise ValueError(f"unsupported reduce op: {op!r}") from None
-    return LazyBuffer(fn(self._np, axis=axis, keepdims=True))
-
+    """Reduce the underlying array along axis (SUM or MAX), keeping reduced dims as size 1."""
+    x = self._np
+    if op is ReduceOps.SUM:
+        out = np.sum(x, axis=axis, keepdims=True)
+    elif op is ReduceOps.MAX:
+        out = np.max(x, axis=axis, keepdims=True)
+    else:
+        raise ValueError(f"Unsupported reduce op: {op}")
+    return LazyBuffer(out)
 
 LazyBuffer.r = r
 
