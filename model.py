@@ -353,8 +353,15 @@ class Sigmoid(Function):
         deriv = self.out.e(BinaryOps.MUL, one_minus_out)
         return grad_output.e(BinaryOps.MUL, deriv)
 
-# Step 22 - Add (not yet solved)
-# TODO: implement
+# Step 22 - Add
+class Add(Function):
+    def forward(self, x, y):
+        return x.e(BinaryOps.ADD, y)
+
+    def backward(self, grad_output):
+        grad_x = grad_output if self.needs_input_grad[0] else None
+        grad_y = grad_output if self.needs_input_grad[1] else None
+        return grad_x, grad_y
 
 # Step 23 - Sub (not yet solved)
 # TODO: implement
