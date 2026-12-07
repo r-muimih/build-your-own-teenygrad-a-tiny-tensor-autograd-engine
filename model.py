@@ -20,22 +20,37 @@ def argsort(values):
     return sorted(range(len(values)), key=lambda i: values[i])
 
 # Step 3 - make_op_enums
-from enum import Enum
-
+from enum import Enum, auto
 
 def make_op_enums():
-    """Create the four enum classes that name every supported operation.
+    """Create enum classes for each kind of supported operation."""
 
-    Returns:
-        tuple[Enum, Enum, Enum, Enum]: (UnaryOps, BinaryOps, ReduceOps,
-        MovementOps), each an `enum.Enum` whose members are exactly the
-        supported operation kinds for that category.
-    """
-    unary_ops = Enum('UnaryOps', ['NEG', 'RELU', 'LOG', 'EXP', 'SQRT', 'SIGMOID'])
-    binary_ops = Enum('BinaryOps', ['ADD', 'SUB', 'MUL', 'DIV', 'CMPLT', 'MAX'])
-    reduce_ops = Enum('ReduceOps', ['SUM', 'MAX'])
-    movement_ops = Enum('MovementOps', ['RESHAPE', 'EXPAND', 'PERMUTE'])
-    return unary_ops, binary_ops, reduce_ops, movement_ops
+    class UnaryOps(Enum):
+        NEG = auto()
+        RELU = auto()
+        LOG = auto()
+        EXP = auto()
+        SQRT = auto()
+        SIGMOID = auto()
+
+    class BinaryOps(Enum):
+        ADD = auto()
+        SUB = auto()
+        MUL = auto()
+        DIV = auto()
+        CMPLT = auto()
+        MAX = auto()
+
+    class ReduceOps(Enum):
+        SUM = auto()
+        MAX = auto()
+
+    class MovementOps(Enum):
+        RESHAPE = auto()
+        EXPAND = auto()
+        PERMUTE = auto()
+
+    return UnaryOps, BinaryOps, ReduceOps, MovementOps
 
 # Step 4 - LazyBuffer
 import numpy as np
