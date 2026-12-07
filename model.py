@@ -1295,6 +1295,10 @@ def train_mlp(X, y, epochs=50, learning_rate=0.1, hidden=16, seed=0):
 
     return model, loss_history
 
-# Step 58 - evaluate_mlp (not yet solved)
-# TODO: implement
+# Step 58 - evaluate_mlp
+def evaluate_mlp(model, X_test, y_test):
+    """Return the classification accuracy of model on the held-out features and labels."""
+    X_test = np.asarray(X_test, dtype=np.float32)
+    logits = model(tensor_from_data(X_test))
+    return accuracy(logits, np.asarray(y_test, dtype=np.int64).reshape(-1))
 
