@@ -739,8 +739,45 @@ def bind_movement_tensor_methods():
 
     return {'reshape': reshape, 'expand': expand, 'permute': permute}
 
-# Step 44 - bind_reduce_tensor_methods (not yet solved)
-# TODO: implement
+# Step 44 - bind_reduce_tensor_methods
+import numpy as np
+
+def bind_reduce_tensor_methods():
+    """Attach sum and max reduction methods (with axis and keepdim) onto Tensor."""
+
+    def _normalize_axes(axis, ndim):
+        # None reduces over every axis; an int becomes a one-element tuple
+        if axis is None:
+            return tuple(range(ndim))
+        if isinstance(axis, (int, np.integer)):
+            axis = (axis,)
+        axes = set()
+        for a in axis:
+            if not -ndim <= a < ndim:
+                raise IndexError(f"axis {a} is out of bounds for {ndim}-dimensional tensor")
+            axes.add(a % ndim)  # normalize negative axes
+        return tuple(sorted(axes))
+
+    def _reduce(fn_cls, self, axis, keepdim):
+        axes = _normalize_axes(axis, len(self.shape))
+        out = self
+        # Reduce one axis at a time; forward keeps the reduced dim as size 1,
+        # so the remaining axis indices stay valid
+        for ax in axes:
+            out = fn_cls.apply(out, axis=ax)
+        if not keepdim and axes:
+            new_shape = tuple(d for i, d in enumerate(self.shape) if i not in axes)
+            out = Reshape.apply(out, shape=new_shape)
+        return out
+
+    def sum(self, axis=None, keepdim=False):
+        return _reduce(Sum, self, axis, keepdim)
+
+    def max(self, axis=None, keepdim=False):
+        return _reduce(Max, self, axis, keepdim)
+
+    Tensor.sum = sum
+    Tensor.max = max
 
 # Step 45 - tensor_mean (not yet solved)
 # TODO: implement
