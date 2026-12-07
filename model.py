@@ -423,8 +423,21 @@ class Max(Function):
         self.out = x.r(ReduceOps.MAX, axis)
         return self.out
 
-# Step 29 - max_function_backward (not yet solved)
-# TODO: implement
+# Step 29 - max_function_backward
+def backward(self, grad_output):
+    max_b = self.out.expand(self.x.shape)
+    # 1.0 where x is strictly below the max, 0.0 where x equals it
+    below = self.x.e(BinaryOps.CMPLT, max_b)
+    eq = LazyBuffer.const(1.0, self.x.shape).e(BinaryOps.SUB, below)
+
+    # Number of max positions in each reduced bucket, expanded back to input shape
+    count = eq.r(ReduceOps.SUM, self.axis).expand(self.x.shape)
+
+    # Split the gradient evenly across ties
+    share = grad_output.expand(self.x.shape).e(BinaryOps.DIV, count)
+    return share.e(BinaryOps.MUL, eq)
+
+Max.backward = backward
 
 # Step 30 - Reshape (not yet solved)
 # TODO: implement
