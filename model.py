@@ -439,8 +439,14 @@ def backward(self, grad_output):
 
 Max.backward = backward
 
-# Step 30 - Reshape (not yet solved)
-# TODO: implement
+# Step 30 - Reshape
+class Reshape(Function):
+    def forward(self, x, shape):
+        self.input_shape = x.shape
+        return x.reshape(shape)
+
+    def backward(self, grad_output):
+        return grad_output.reshape(self.input_shape)
 
 # Step 31 - expand_function_forward (not yet solved)
 # TODO: implement
