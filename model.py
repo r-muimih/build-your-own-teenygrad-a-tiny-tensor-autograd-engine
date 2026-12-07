@@ -1236,8 +1236,11 @@ def sgd_step(parameters, learning_rate):
         scaled = p.grad.lazydata.e(BinaryOps.MUL, LazyBuffer.const(learning_rate, p.grad.shape))
         p.data = p.data.e(BinaryOps.SUB, scaled)
 
-# Step 54 - zero_grad (not yet solved)
-# TODO: implement
+# Step 54 - zero_grad
+def zero_grad(parameters):
+    """Reset each parameter's gradient to None so the next backward pass starts fresh."""
+    for p in parameters:
+        p.grad = None
 
 # Step 55 - make_toy_digit_dataset (not yet solved)
 # TODO: implement
