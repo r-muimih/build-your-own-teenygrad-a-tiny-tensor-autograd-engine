@@ -644,8 +644,21 @@ def tensor_backward(tensor):
                 summed = parent.grad.lazydata.e(BinaryOps.ADD, g)
                 parent.grad = Tensor(summed)
 
-# Step 40 - bind_unary_tensor_methods (not yet solved)
-# TODO: implement
+# Step 40 - bind_unary_tensor_methods
+def bind_unary_tensor_methods():
+    """Map unary op names to callables that apply the matching Function to a Tensor."""
+    unary_functions = {
+        'neg': Neg,
+        'relu': Relu,
+        'log': Log,
+        'exp': Exp,
+        'sqrt': Sqrt,
+        'sigmoid': Sigmoid,
+    }
+    return {
+        name: (lambda fn: lambda t: fn.apply(t))(fn_cls)
+        for name, fn_cls in unary_functions.items()
+    }
 
 # Step 41 - broadcasted (not yet solved)
 # TODO: implement
