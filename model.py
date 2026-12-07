@@ -467,8 +467,17 @@ def expand_function_backward(ctx, grad_output):
             g = g.r(ReduceOps.SUM, axis)
     return g.reshape(in_shape)
 
-# Step 33 - permute_function_forward_backward (not yet solved)
-# TODO: implement
+# Step 33 - permute_function_forward_backward
+def permute_function_forward_backward():
+    def forward(ctx, x, order):
+        ctx.order = tuple(order)
+        return x.permute(ctx.order)
+
+    def backward(ctx, grad_output):
+        inverse = tuple(argsort(ctx.order))
+        return grad_output.permute(inverse)
+
+    return forward, backward
 
 # Step 34 - Tensor (not yet solved)
 # TODO: implement
