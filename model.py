@@ -806,8 +806,15 @@ def tensor_mean(x, axis=None, keepdim=False):
 
     return total.div(tensor_from_data(float(count)))
 
-# Step 46 - tensor_transpose (not yet solved)
-# TODO: implement
+# Step 46 - tensor_transpose
+def tensor_transpose(x, ax1=-2, ax2=-1):
+    """Return x with axes ax1 and ax2 swapped, keeping it on the autograd graph."""
+    ndim = len(x.shape)
+    a1 = ax1 % ndim
+    a2 = ax2 % ndim
+    order = list(range(ndim))
+    order[a1], order[a2] = order[a2], order[a1]
+    return x.permute(tuple(order))
 
 # Step 47 - tensor_matmul_2d (not yet solved)
 # TODO: implement
