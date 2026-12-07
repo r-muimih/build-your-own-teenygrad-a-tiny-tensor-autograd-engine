@@ -313,8 +313,14 @@ class Relu(Function):
         mask = zero.e(BinaryOps.CMPLT, self.x)
         return grad_output.e(BinaryOps.MUL, mask)
 
-# Step 18 - Log (not yet solved)
-# TODO: implement
+# Step 18 - Log
+class Log(Function):
+    def forward(self, x):
+        self.x = x
+        return x.e(UnaryOps.LOG)
+
+    def backward(self, grad_output):
+        return grad_output.e(BinaryOps.DIV, self.x)
 
 # Step 19 - Exp (not yet solved)
 # TODO: implement
